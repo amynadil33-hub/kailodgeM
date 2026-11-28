@@ -7,12 +7,22 @@ import { Label } from '@/components/ui/label'
 import { createClient } from '@/lib/supabase/client'
 
 export function RecoveryForm({ updating }: { updating: boolean }) {
+  const [isUpdating, setIsUpdating] = useState(updating)
   const [ready, setReady] = useState(false)
   const [busy, setBusy] = useState(false)
   const [complete, setComplete] = useState(false)
   const [error, setError] = useState('')
 
-  useEffect(() => setReady(true), [])
+  useEffect(() => {
+    const supabase = createClient()
+    const hash = new URLSearchParams(window.location.hash.slice(1))
+    if (hash.get('type') === 'recovery') setIsUpdating(true)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') setIsUpdating(true)
+    })
+    setReady(true)
+    return () => subscription.unsubscribe()
+  }, [])
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -20,7 +30,7 @@ export function RecoveryForm({ updating }: { updating: boolean }) {
     setError('')
 
     const password = String(fields.get('password') ?? '')
-    if (updating && password !== fields.get('confirmation')) {
+    if (isUpdating && password !== fields.get('confirmation')) {
       setError('The passwords must match.')
       return
     }
@@ -28,7 +38,7 @@ export function RecoveryForm({ updating }: { updating: boolean }) {
     setBusy(true)
     try {
       const supabase = createClient()
-      if (updating) {
+      if (isUpdating) {
         const { error } = await supabase.auth.updateUser({ password })
         if (error) {
           setError(error.code === 'same_password' || error.code === 'weak_password'
@@ -62,7 +72,7 @@ export function RecoveryForm({ updating }: { updating: boolean }) {
   if (complete) {
     return (
       <p role="status" className="text-sm">
-        {updating
+        {isUpdating
           ? 'Password updated. Sign in with your new password.'
           : 'If the email belongs to a staff account, you’ll receive a reset link. Open it in this browser.'}
       </p>
@@ -71,7 +81,7 @@ export function RecoveryForm({ updating }: { updating: boolean }) {
 
   return (
     <form method="post" onSubmit={submit} className="flex flex-col gap-4">
-      {updating ? (
+      {isUpdating ? (
         <>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="new-password">New password</Label>
@@ -90,7 +100,7 @@ export function RecoveryForm({ updating }: { updating: boolean }) {
       )}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <Button type="submit" disabled={!ready || busy}>
-        {busy ? 'Please wait…' : updating ? 'Save new password' : 'Send reset link'}
+        {busy ? 'Please wait…' : isUpdating ? 'Save new password' : 'Send reset link'}
       </Button>
     </form>
   )

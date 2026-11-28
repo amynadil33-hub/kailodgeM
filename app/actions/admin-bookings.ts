@@ -335,6 +335,22 @@ export async function createAdminBooking(input: {
     if ('error' in priced) return { ok: false, error: priced.error }
     if (priced.site.demo) return { ok: false, error: 'Connect Supabase to create bookings.' }
 
+    const { data: activeRooms, error: roomsError } = await supabase
+      .from('rooms')
+      .select('id')
+      .eq('room_type_id', priced.roomType.id)
+      .eq('active', true)
+    if (roomsError) return fail(roomsError)
+    if (!activeRooms?.length) {
+      return {
+        ok: false,
+        error: 'This room type has no active physical rooms. Open Property → Rooms, add or activate the real room, then try again.',
+      }
+    }
+    if (input.roomId && !activeRooms.some((room) => room.id === input.roomId)) {
+      return { ok: false, error: 'The selected room is inactive or belongs to a different room type. Choose another room.' }
+    }
+
     const site = await getSiteData()
     const { data, error } = await supabase.rpc('create_booking', {
       p_room_type_id: priced.roomType.id,
@@ -353,7 +369,16 @@ export async function createAdminBooking(input: {
       p_special_requests: clean(input.specialRequests, 2000) || null,
       p_arrival_details: null,
     })
-    if (error) return fail(error)
+    if (error) {
+      const unavailable = error.code === '23P01' || error.message.includes('no rooms available')
+      if (unavailable && input.roomId) {
+        return { ok: false, error: 'The selected room is occupied for at least one of those nights. Choose another room or “Assign automatically”.' }
+      }
+      if (unavailable) {
+        return { ok: false, error: 'All active rooms of this type are occupied for at least one of those nights. Check the Room calendar or choose different dates.' }
+      }
+      return fail(error)
+    }
 
     const row = (Array.isArray(data) ? data[0] : data) as { reference: string; booking_id?: string; id?: string }
     const { data: created } = await supabase.from('bookings').select('id').eq('reference', row.reference).single()

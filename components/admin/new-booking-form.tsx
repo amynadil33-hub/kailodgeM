@@ -66,14 +66,19 @@ export function NewBookingForm({ roomTypes, today }: { roomTypes: RoomType[]; to
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="nb-room">Room</Label>
-          <select id="nb-room" name="room" className={selectClass} key={typeId}>
-            <option value="">Assign automatically</option>
+          <select id="nb-room" name="room" className={selectClass} key={typeId} disabled={rooms.length === 0}>
+            <option value="">{rooms.length === 0 ? 'No active rooms configured' : 'Assign automatically'}</option>
             {rooms.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name}
               </option>
             ))}
           </select>
+          {rooms.length === 0 ? (
+            <a href="/admin/manage/rooms" className="text-sm text-destructive underline underline-offset-2">
+              Add or activate this room under Property → Rooms
+            </a>
+          ) : null}
         </div>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="nb-in">Check-in</Label>
@@ -143,7 +148,7 @@ export function NewBookingForm({ roomTypes, today }: { roomTypes: RoomType[]; to
       </fieldset>
 
       <div className="flex items-center gap-4">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || rooms.length === 0}>
           {pending ? 'Creating…' : 'Create booking'}
         </Button>
         <FormMessage result={result} />

@@ -22,18 +22,21 @@ For a Supabase project created in v0, open its resource from the Vercel team’s
 3. In **Project Settings → API**, copy the project URL, publishable/anon key, and server-only secret/service-role key.
 4. In **Authentication → URL Configuration**, set the production **Site URL** and add the callback and password recovery redirect URLs:
    - `http://localhost:3000/auth/callback`
-   - `https://YOUR-LIVE-DOMAIN/auth/callback`
+   - `https://www.kailodge.com/auth/callback`
    - `http://localhost:3000/auth/callback?flow=recovery`
-   - `https://YOUR-LIVE-DOMAIN/auth/callback?flow=recovery`
+   - `https://www.kailodge.com/auth/callback?flow=recovery`
+
+   `kailodge.com` currently redirects to `www.kailodge.com`, so use the `www` address as the canonical Site URL. Keep the two old `kailodge-m.vercel.app` callback entries temporarily while previously issued confirmation and recovery links expire, then remove them.
 
 ## 2. Connect email delivery
 
-1. Sign in to [Resend](https://resend.com), open **API Keys**, and create a key with **Sending access**.
-2. For a live site, add and verify a sending domain in Resend. Use a sender on that domain, such as
-   `Kai Lodge Website <bookings@YOUR-DOMAIN>`.
-3. `onboarding@resend.dev` is suitable for the first test; use the verified-domain sender in production.
+The public forms send mail directly from a server-side Vercel function through Gmail SMTP.
 
-The recipient is already set to `kailodgemv@gmail.com`. The Resend key stays on the server and is never sent to the browser.
+1. Sign in to the Google account for `kailodgemv@gmail.com` and enable **2-Step Verification**.
+2. Open [Google App Passwords](https://myaccount.google.com/apppasswords), create one named **Kai Lodge Vercel**, and copy the generated 16-character password.
+3. Use that App Password for `SMTP_PASSWORD`. Do not use the normal Gmail password.
+
+The recipient and authenticated sender are already set to `kailodgemv@gmail.com`. SMTP credentials stay on the server and are never sent to the browser. These variables are for website form notifications; Supabase confirmation and password-reset emails use the SMTP configuration in the Supabase Authentication dashboard.
 
 ## 3. Add environment variables
 
@@ -49,15 +52,19 @@ For Vercel, add the same variables under **Project → Settings → Environment 
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR-PUBLISHABLE-KEY
 SUPABASE_SECRET_KEY=YOUR-SERVER-ONLY-SECRET-KEY
-NEXT_PUBLIC_SITE_URL=https://YOUR-LIVE-DOMAIN
+NEXT_PUBLIC_SITE_URL=https://www.kailodge.com
 ADMIN_OWNER_EMAILS=kailodgemv@gmail.com
 
-RESEND_API_KEY=YOUR-RESEND-KEY
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_SECURE=true
+SMTP_USER=kailodgemv@gmail.com
+SMTP_PASSWORD=YOUR-16-CHARACTER-GOOGLE-APP-PASSWORD
+SMTP_FROM=Kai Lodge Website <kailodgemv@gmail.com>
 CONTACT_EMAIL_TO=kailodgemv@gmail.com
-EMAIL_FROM=Kai Lodge Website <bookings@YOUR-DOMAIN>
 ```
 
-The legacy names `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` also work. Keep `.env.local` and server keys private. Redeploy after changing production environment variables.
+The legacy names `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` also work. Keep `.env.local`, `SMTP_PASSWORD`, and server keys private. Never prefix SMTP variables with `NEXT_PUBLIC_`. Redeploy after changing production environment variables.
 
 ## 4. Create the owner account
 
@@ -78,7 +85,7 @@ Supabase's default email service delivers only to addresses on the Supabase proj
 ## 5. Verify the forms
 
 Submit one test from the contact page and one from the booking page. Both should arrive at `kailodgemv@gmail.com`. If a form says
-email is not configured, check `RESEND_API_KEY`, `EMAIL_FROM`, and the verified sending domain, then redeploy.
+email is not configured, check `SMTP_USER` and `SMTP_PASSWORD`, then redeploy. For Gmail, port `465` uses `SMTP_SECURE=true`; port `587` uses `SMTP_SECURE=false`.
 
 ## Local development
 
