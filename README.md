@@ -1,7 +1,7 @@
 # Kai Lodge Maldives
 
 The website sends contact enquiries, booking requests, and payment-reference notifications to
-`kailodgemv@gmail.com`. That address is also the default admin owner account.
+`kailodgemv@gmail.com`. The temporary default admin owner account is `amynadil33@gmail.com`.
 
 ## 1. Connect Supabase
 
@@ -53,7 +53,7 @@ NEXT_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=YOUR-PUBLISHABLE-KEY
 SUPABASE_SECRET_KEY=YOUR-SERVER-ONLY-SECRET-KEY
 NEXT_PUBLIC_SITE_URL=https://www.kailodge.com
-ADMIN_OWNER_EMAILS=kailodgemv@gmail.com
+ADMIN_OWNER_EMAILS=amynadil33@gmail.com
 
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=465
@@ -70,7 +70,7 @@ The legacy names `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`
 
 1. Start the site with `pnpm dev`, or open the deployed site.
 2. Visit `/admin/login` and select **New team member? Create an account**.
-3. Register with `kailodgemv@gmail.com` and choose a strong password.
+3. Register with `amynadil33@gmail.com` and choose a strong password.
 4. Open the confirmation email in the browser where you registered, then sign in.
 
 After the email is confirmed, the server automatically adds this user to `admin_users` with the `owner` role on first sign-in.

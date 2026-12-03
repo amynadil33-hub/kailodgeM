@@ -14,10 +14,10 @@ export interface AdminSession {
   supabase: Awaited<ReturnType<typeof createClient>>
 }
 
-export const DEFAULT_OWNER_EMAIL = 'kailodgemv@gmail.com'
+export const DEFAULT_OWNER_EMAIL = 'amynadil33@gmail.com'
 
 function bootstrapOwnerEmails() {
-  return (process.env.ADMIN_OWNER_EMAILS?.trim() || DEFAULT_OWNER_EMAIL)
+  return `${process.env.ADMIN_OWNER_EMAILS?.trim() ?? ''},${DEFAULT_OWNER_EMAIL}`
     .split(',')
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean)
@@ -40,17 +40,15 @@ export const getAdminSession = cache(async (): Promise<AdminSession | null> => {
   let role = (row?.role as AdminRole | undefined) ?? null
 
   const email = (user.email ?? '').toLowerCase()
-  if (!role && user.email_confirmed_at && hasServiceRole() && bootstrapOwnerEmails().includes(email)) {
+  if (role !== 'owner' && user.email_confirmed_at && hasServiceRole() && bootstrapOwnerEmails().includes(email)) {
     const service = createServiceClient()
     const { data: created, error } = await service
       .from('admin_users')
-      .upsert({ user_id: user.id, role: 'owner' }, { onConflict: 'user_id', ignoreDuplicates: true })
+      .upsert({ user_id: user.id, role: 'owner' }, { onConflict: 'user_id' })
       .select('role')
       .maybeSingle()
     if (!error) {
-      // A concurrent request may have created the row first. Preserve the role it wrote.
-      const existing = created ?? (await service.from('admin_users').select('role').eq('user_id', user.id).maybeSingle()).data
-      role = (existing?.role as AdminRole | undefined) ?? null
+      role = (created?.role as AdminRole | undefined) ?? null
     }
   }
 
