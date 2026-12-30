@@ -15,6 +15,13 @@ For a Supabase project created in v0, open its resource from the Vercel team’s
    - `supabase/migrations/20261110000003_admin_operations.sql`
    - `supabase/migrations/20261119000001_update_room_categories_and_prices.sql`
    - `supabase/migrations/20261122000001_staff_portal_data_api_grants.sql`
+   - `supabase/migrations/20261230000001_fix_expire_stale_holds.sql`
+
+   For an existing installation with the earlier migrations applied, run only
+   `supabase/migrations/20261230000001_fix_expire_stale_holds.sql` to fix the booking availability
+   error caused by expiring unpaid holds. This replaces the function without deleting bookings
+   or changing its existing permissions. Merging the file or redeploying Vercel does not apply
+   the database migration. Afterwards, search dates on `/book` and confirm availability loads.
 
    On a fresh database, either run `supabase/seed.sql` or sign in as the owner and use **Room types → Load Kai Lodge catalogue**.
    Both options create the three Kai Lodge categories. Physical-room placeholders remain inactive until you rename and activate them,
